@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apex Code — class notice board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #171b26;
+    --panel: #1f2530;
+    --panel-raised: #262d3a;
+    --border: #2a3140;
+    --border-soft: #333c4d;
+    --text: #e8eaed;
+    --text-muted: #8b93a7;
+    --text-dim: #5b6376;
+
+    --accent-fn: #7aa2f7;    /* blue   */
+    --accent-str: #e0af68;   /* amber  */
+    --accent-kw: #f7768e;    /* pink   */
+    --accent-cm: #73dacA;    /* teal   */
+    --accent-purple: #c792ea;
+
+    --ok: #73dacA;
+    --warn: #e0af68;
+    --danger: #f7768e;
+
+    --radius: 10px;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(122,162,247,0.08), transparent),
+      radial-gradient(ellipse 700px 500px at 100% 0%, rgba(199,146,234,0.06), transparent),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background: rgba(122,162,247,0.35); }
+  button{font-family:inherit;}
+  input,textarea,select{font-family:inherit;}
+
+  a{color:var(--accent-fn);}
+
+  /* ---------- scrollbar ---------- */
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border-soft);border-radius:8px;}
+
+  /* ================= LOGIN ================= */
+  .login-wrap{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .login-card{
+    width:100%;
+    max-width:420px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    overflow:hidden;
+    box-shadow: 0 30px 80px -20px rgba(0,0,0,0.6);
+  }
+  .login-titlebar{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:12px 16px;
+    background:var(--panel-raised);
+    border-bottom:1px solid var(--border);
+  }
+  .dot{width:11px;height:11px;border-radius:50%;}
+  .dot.r{background:#f7768e;}
+  .dot.y{background:#e0af68;}
+  .dot.g{background:#73dacA;}
+  .login-titlebar span{
+    margin-left:8px;
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--text-dim);
+  }
+  .login-body{padding:32px 30px 30px;}
+  .login-prompt{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--accent-cm);
+    margin:0 0 4px;
+  }
+  .login-body h1{
+    font-family:var(--sans);
+    font-size:24px;
+    font-weight:800;
+    margin:0 0 6px;
+    letter-spacing:-0.02em;
+  }
+  .login-sub{
+    color:var(--text-muted);
+    font-size:14px;
+    margin:0 0 26px;
+    line-height:1.5;
+  }
+
+  .role-toggle{
+    display:flex;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:4px;
+    margin-bottom:20px;
+  }
+  .role-toggle button{
+    flex:1;
+    border:none;
+    background:transparent;
+    color:var(--text-muted);
+    padding:9px 10px;
+    border-radius:6px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .role-toggle button.active{
+    background:var(--panel-raised);
+    color:var(--text);
+    box-shadow: inset 0 0 0 1px var(--border-soft);
+  }
+
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--text-dim);
+    margin-bottom:7px;
+  }
+  .field label::before{content:"$ ";color:var(--accent-cm);}
+  .field input{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:11px 12px;
+    color:var(--text);
+    font-size:14.5px;
+    outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .field input:focus{
+    border-color:var(--accent-fn);
+    box-shadow:0 0 0 3px rgba(122,162,247,0.15);
+  }
+  .field.shake input{animation:shake .35s;}
+  @keyframes shake{
+    25%{transform:translateX(-6px);}
+    75%{transform:translateX(6px);}
+  }
+
+  .error-msg{
+    color:var(--danger);
+    font-size:13px;
+    font-family:var(--mono);
+    margin:-6px 0 16px;
+    display:none;
+  }
+  .error-msg.show{display:block;}
+
+  .submit-btn{
+    width:100%;
+    background:linear-gradient(135deg, var(--accent-fn), var(--accent-purple));
+    border:none;
+    color:#12151d;
+    font-weight:700;
+    font-size:14.5px;
+    padding:12px;
+    border-radius:8px;
+    cursor:pointer;
+    margin-top:4px;
+    transition:transform .15s ease, filter .15s ease;
+  }
+  .submit-btn:hover{filter:brightness(1.08);}
+  .submit-btn:active{transform:scale(0.98);}
+
+  .cursor-blink{
+    display:inline-block;
+    width:8px;height:16px;
+    background:var(--accent-cm);
+    margin-left:2px;
+    vertical-align:middle;
+    animation:blink 1s step-end infinite;
+  }
+  @keyframes blink{50%{opacity:0;}}
+
+  /* ================= APP SHELL ================= */
+  #app{display:none;}
+  .tabbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:var(--panel);
+    border-bottom:1px solid var(--border);
+    padding:0 20px;
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+  .tabs{display:flex;align-items:flex-end;gap:2px;}
+  .tab{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--text-dim);
+    padding:14px 16px 12px;
+    border-bottom:2px solid transparent;
+  }
+  .tab.active{
+    color:var(--text);
+    border-bottom-color:var(--accent-fn);
+  }
+  .tab .dotfile{color:var(--accent-str);}
+
+  .user-chip{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 0;
+  }
+  .avatar{
+    width:30px;height:30px;border-radius:50%;
+    background:linear-gradient(135deg, var(--accent-kw), var(--accent-purple));
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:13px;color:#12151d;
+    flex-shrink:0;
+  }
+  .user-meta{display:flex;flex-direction:column;line-height:1.25;}
+  .user-meta .u-name{font-size:13px;font-weight:600;}
+  .user-meta .u-role{
+    font-family:var(--mono);font-size:11px;color:var(--text-dim);
+    text-transform:uppercase;letter-spacing:.04em;
+  }
+  .logout-btn{
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--text-muted);
+    font-size:12.5px;
+    padding:7px 12px;
+    border-radius:6px;
+    cursor:pointer;
+    margin-left:14px;
+    transition:all .15s ease;
+  }
+  .logout-btn:hover{border-color:var(--danger);color:var(--danger);}
+
+  .container{
+    max-width:820px;
+    margin:0 auto;
+    padding:32px 20px 80px;
+  }
+
+  .page-head{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    margin-bottom:22px;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .page-head h2{
+    font-size:22px;
+    margin:0 0 4px;
+    font-weight:800;
+    letter-spacing:-0.01em;
+  }
+  .page-head .sub{
+    color:var(--text-muted);
+    font-size:13.5px;
+    font-family:var(--mono);
+  }
+
+  .new-btn{
+    background:var(--panel-raised);
+    border:1px solid var(--border-soft);
+    color:var(--text);
+    font-weight:600;
+    font-size:13.5px;
+    padding:10px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    display:flex;align-items:center;gap:7px;
+    transition:all .15s ease;
+  }
+  .new-btn:hover{border-color:var(--accent-fn);color:var(--accent-fn);}
+  .new-btn .plus{font-family:var(--mono);font-size:15px;}
+
+  /* ---- new assignment form ---- */
+  .composer{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:26px;
+    display:none;
+  }
+  .composer.open{display:block;animation:fadeDown .2s ease;}
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+  .composer-row{display:flex;gap:12px;margin-bottom:12px;}
+  .composer .field{margin-bottom:12px;flex:1;}
+  .composer .field label::before{content:none;}
+  .composer .field label{color:var(--text-muted);font-family:var(--sans);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  .composer textarea{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:11px 12px;
+    color:var(--text);
+    font-size:14px;
+    outline:none;
+    resize:vertical;
+    min-height:80px;
+    font-family:var(--sans);
+    line-height:1.5;
+  }
+  .composer textarea:focus, .composer select:focus{border-color:var(--accent-fn);box-shadow:0 0 0 3px rgba(122,162,247,0.15);}
+  .composer select{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:11px 12px;
+    color:var(--text);
+    font-size:14px;
+    outline:none;
+  }
+  .composer-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px;}
+  .btn-secondary{
+    background:transparent;border:1px solid var(--border);color:var(--text-muted);
+    padding:9px 16px;border-radius:7px;font-size:13.5px;cursor:pointer;
+  }
+  .btn-primary{
+    background:var(--accent-fn);border:none;color:#12151d;font-weight:700;
+    padding:9px 18px;border-radius:7px;font-size:13.5px;cursor:pointer;
+  }
+  .btn-primary:hover{filter:brightness(1.08);}
+
+  /* ---- filter chips ---- */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px;}
+  .chip{
+    font-family:var(--mono);
+    font-size:12px;
+    padding:6px 12px;
+    border-radius:20px;
+    border:1px solid var(--border-soft);
+    color:var(--text-muted);
+    cursor:pointer;
+    background:var(--panel);
+    transition:all .15s ease;
+  }
+  .chip.active{
+    color:var(--bg);
+    border-color:transparent;
+  }
+
+  /* ---- assignment cards ---- */
+  .feed{display:flex;flex-direction:column;gap:14px;}
+  .card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-left:3px solid var(--accent-fn);
+    border-radius:10px;
+    padding:18px 20px;
+    transition:border-color .15s ease, transform .15s ease;
+  }
+  .card:hover{transform:translateX(2px);}
+  .card.done{opacity:0.55;}
+  .card-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:10px;
+    flex-wrap:wrap;
+  }
+  .tag-badge{
+    font-family:var(--mono);
+    font-size:11px;
+    font-weight:700;
+    padding:3px 9px;
+    border-radius:5px;
+    letter-spacing:.02em;
+  }
+  .due-badge{
+    font-family:var(--mono);
+    font-size:11.5px;
+    padding:3px 9px;
+    border-radius:5px;
+    background:var(--panel-raised);
+    color:var(--text-muted);
+    border:1px solid var(--border-soft);
+  }
+  .due-badge.overdue{color:var(--danger);border-color:rgba(247,118,142,0.35);}
+  .due-badge.soon{color:var(--warn);border-color:rgba(224,175,104,0.35);}
+  .due-badge.done{color:var(--ok);border-color:rgba(115,218,202,0.35);}
+
+  .card h3{
+    margin:0 0 6px;
+    font-size:16.5px;
+    font-weight:700;
+    letter-spacing:-0.005em;
+  }
+  .card.done h3{text-decoration:line-through;text-decoration-color:var(--text-dim);}
+  .card p{
+    margin:0 0 12px;
+    color:var(--text-muted);
+    font-size:14px;
+    line-height:1.6;
+    white-space:pre-wrap;
+  }
+  .card p a{
+    color:var(--accent-fn);
+    text-decoration:underline;
+    text-decoration-color:rgba(122,162,247,0.4);
+    text-underline-offset:2px;
+  }
+  .card p a:hover{
+    color:var(--accent-purple);
+    text-decoration-color:currentColor;
+  }
+  .card-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .meta-line{
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--text-dim);
+  }
+  .card-actions{display:flex;gap:8px;align-items:center;}
+  .icon-btn{
+    background:transparent;
+    border:1px solid var(--border-soft);
+    color:var(--text-muted);
+    font-size:12px;
+    padding:6px 11px;
+    border-radius:6px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .icon-btn:hover{border-color:var(--accent-fn);color:var(--accent-fn);}
+  .icon-btn.danger:hover{border-color:var(--danger);color:var(--danger);}
+
+  .done-check{
+    display:flex;align-items:center;gap:7px;
+    cursor:pointer;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--text-muted);
+    user-select:none;
+  }
+  .done-check input{
+    width:15px;height:15px;
+    accent-color: var(--ok);
+    cursor:pointer;
+  }
+
+  /* ---- empty state ---- */
+  .empty{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--text-dim);
+    border:1px dashed var(--border-soft);
+    border-radius:12px;
+  }
+  .empty .glyph{
+    font-family:var(--mono);
+    font-size:28px;
+    color:var(--accent-purple);
+    margin-bottom:10px;
+  }
+  .empty h4{color:var(--text-muted);font-size:15px;margin:0 0 6px;}
+  .empty p{margin:0;font-size:13.5px;}
+
+  .loading-row{
+    text-align:center;
+    padding:40px;
+    color:var(--text-dim);
+    font-family:var(--mono);
+    font-size:13px;
+  }
+
+  @media (max-width:560px){
+    .composer-row{flex-direction:column;}
+    .card-foot{align-items:flex-start;flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+
+  <!-- ============ LOGIN ============ -->
+  <div class="login-wrap" id="loginWrap">
+    <div class="login-card">
+      <div class="login-titlebar">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <span>login.js</span>
+      </div>
+      <div class="login-body">
+        <p class="login-prompt">// welcome to</p>
+        <h1>Apex Code<span class="cursor-blink"></span></h1>
+        <p class="login-sub">The Apex Code notice board. Sign in to see what's due — or, if you're teaching, to post it.</p>
+
+        <div class="role-toggle">
+          <button type="button" class="active" id="roleStudentBtn">Student</button>
+          <button type="button" id="roleTeacherBtn">Instructor</button>
+        </div>
+
+        <div class="field">
+          <label for="nameInput">your name</label>
+          <input id="nameInput" type="text" placeholder="Ada Lovelace" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="emailInput">your email</label>
+          <input id="emailInput" type="email" placeholder="ada@school.edu" autocomplete="email">
+        </div>
+        <div class="field" id="passcodeField" style="display:none;">
+          <label for="passcodeInput">instructor passcode</label>
+          <input id="passcodeInput" type="password" placeholder="ask your admin">
+        </div>
+
+        <div class="error-msg" id="loginError"></div>
+
+        <button class="submit-btn" id="loginBtn">Enter Apex Code →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="app">
+    <div class="tabbar">
+      <div class="tabs">
+        <div class="tab active"><span class="dotfile">●</span> apex-code.md</div>
+      </div>
+      <div class="user-chip">
+        <div class="avatar" id="avatarInitial">A</div>
+        <div class="user-meta">
+          <span class="u-name" id="chipName">—</span>
+          <span class="u-role" id="chipRole">—</span>
+        </div>
+        <button class="logout-btn" id="logoutBtn">Sign out</button>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="page-head">
+        <div>
+          <h2>Assignments</h2>
+          <div class="sub" id="headSub"># everything currently on the board</div>
+        </div>
+        <button class="new-btn" id="newBtn" style="display:none;"><span class="plus">+</span> New assignment</button>
+      </div>
+
+      <div class="composer" id="composer">
+        <div class="composer-row">
+          <div class="field">
+            <label for="cTitle">Title</label>
+            <input id="cTitle" type="text" placeholder="Build a to-do list app">
+          </div>
+          <div class="field">
+            <label for="cSubject">Subject</label>
+            <select id="cSubject">
+              <option>JavaScript</option>
+              <option>Python</option>
+              <option>HTML/CSS</option>
+              <option>Git &amp; GitHub</option>
+              <option>Data Structures</option>
+              <option>Algorithms</option>
+              <option>General</option>
+            </select>
+          </div>
+        </div>
+        <div class="composer-row">
+          <div class="field">
+            <label for="cDue">Due date</label>
+            <input id="cDue" type="date">
+          </div>
+        </div>
+        <div class="field">
+          <label for="cDesc">Details</label>
+          <textarea id="cDesc" placeholder="What should students do? Any links, files, or submission instructions go here."></textarea>
+        </div>
+        <div class="composer-actions">
+          <button class="btn-secondary" id="cCancel">Cancel</button>
+          <button class="btn-primary" id="cSubmit">Post assignment</button>
+        </div>
+      </div>
+
+      <div class="chips" id="chips"></div>
+
+      <div id="feedWrap">
+        <div class="loading-row">loading board…</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const SUBJECT_COLORS = {
+    'JavaScript': 'var(--accent-str)',
+    'Python': 'var(--accent-fn)',
+    'HTML/CSS': 'var(--accent-kw)',
+    'Git & GitHub': 'var(--accent-purple)',
+    'Data Structures': 'var(--accent-cm)',
+    'Algorithms': '#ff9e64',
+    'General': 'var(--text-muted)'
+  };
+  const FALLBACK_COLORS = ['var(--accent-fn)','var(--accent-str)','var(--accent-kw)','var(--accent-cm)','var(--accent-purple)'];
+  const TEACHER_PASSCODE = 'teach2026';
+
+  function colorFor(subject){
+    if(SUBJECT_COLORS[subject]) return SUBJECT_COLORS[subject];
+    let h=0; for(let i=0;i<subject.length;i++) h = subject.charCodeAt(i) + ((h<<5)-h);
+    return FALLBACK_COLORS[Math.abs(h) % FALLBACK_COLORS.length];
+  }
+
+  let currentUser = null;
+  let assignments = [];
+  let completed = [];
+  let activeFilter = 'all';
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- LOGIN ----------
+  let selectedRole = 'student';
+  $('roleStudentBtn').onclick = () => setRole('student');
+  $('roleTeacherBtn').onclick = () => setRole('teacher');
+  function setRole(role){
+    selectedRole = role;
+    $('roleStudentBtn').classList.toggle('active', role==='student');
+    $('roleTeacherBtn').classList.toggle('active', role==='teacher');
+    $('passcodeField').style.display = role==='teacher' ? 'block' : 'none';
+  }
+
+  function showLoginError(msg){
+    const el = $('loginError');
+    el.textContent = msg;
+    el.classList.add('show');
+  }
+  function clearLoginError(){
+    $('loginError').classList.remove('show');
+  }
+
+  $('loginBtn').onclick = async () => {
+    clearLoginError();
+    const name = $('nameInput').value.trim();
+    const email = $('emailInput').value.trim();
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+    if(!name){
+      showLoginError('Enter your name to continue.');
+      return;
+    }
+    if(!emailOk){
+      showLoginError('Enter a valid email address.');
+      return;
+    }
+    if(selectedRole === 'teacher'){
+      const code = $('passcodeInput').value;
+      if(code !== TEACHER_PASSCODE){
+        showLoginError('That instructor passcode is incorrect.');
+        return;
+      }
+    }
+
+    currentUser = { name, email, role: selectedRole };
+    try{
+      await window.storage.set('currentUser', JSON.stringify(currentUser), false);
+    }catch(e){ console.error('storage error', e); }
+    enterApp();
+  };
+
+  // ---------- APP SHELL ----------
+  function enterApp(){
+    $('loginWrap').style.display = 'none';
+    $('app').style.display = 'block';
+    $('avatarInitial').textContent = currentUser.name.trim()[0].toUpperCase();
+    $('chipName').textContent = currentUser.name;
+    $('chipRole').textContent = currentUser.role === 'teacher' ? 'Instructor' : 'Student';
+    $('newBtn').style.display = currentUser.role === 'teacher' ? 'flex' : 'none';
+    $('headSub').textContent = currentUser.role === 'teacher'
+      ? '# post what\'s due — everyone with the board sees it instantly'
+      : '# everything currently due, newest first';
+    loadAll();
+  }
+
+  $('logoutBtn').onclick = async () => {
+    try{ await window.storage.delete('currentUser', false); }catch(e){}
+    currentUser = null;
+    document.getElementById('nameInput').value = '';
+    document.getElementById('emailInput').value = '';
+    document.getElementById('passcodeInput').value = '';
+    $('app').style.display = 'none';
+    $('loginWrap').style.display = 'flex';
+  };
+
+  // ---------- DATA ----------
+  async function loadAll(){
+    await Promise.all([loadAssignments(), loadCompleted()]);
+    renderChips();
+    renderFeed();
+  }
+
+  async function loadAssignments(){
+    try{
+      const res = await window.storage.get('assignments', true);
+      assignments = res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){
+      assignments = [];
+    }
+  }
+  async function saveAssignments(){
+    try{
+      await window.storage.set('assignments', JSON.stringify(assignments), true);
+    }catch(e){ console.error('save failed', e); }
+  }
+
+  async function loadCompleted(){
+    try{
+      const res = await window.storage.get('completed', false);
+      completed = res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){
+      completed = [];
+    }
+  }
+  async function saveCompleted(){
+    try{
+      await window.storage.set('completed', JSON.stringify(completed), false);
+    }catch(e){ console.error('save failed', e); }
+  }
+
+  // ---------- COMPOSER ----------
+  $('newBtn').onclick = () => {
+    $('composer').classList.add('open');
+    $('cTitle').focus();
+  };
+  $('cCancel').onclick = () => closeComposer();
+  function closeComposer(){
+    $('composer').classList.remove('open');
+    $('cTitle').value = ''; $('cDesc').value = ''; $('cDue').value = '';
+    $('cSubject').selectedIndex = 0;
+  }
+
+  $('cSubmit').onclick = async () => {
+    const title = $('cTitle').value.trim();
+    const subject = $('cSubject').value;
+    const due = $('cDue').value;
+    const desc = $('cDesc').value.trim();
+    if(!title){ $('cTitle').focus(); return; }
+
+    const item = {
+      id: 'a_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+      title, subject, due, description: desc,
+      postedBy: currentUser.name,
+      postedByEmail: currentUser.email,
+      postedAt: Date.now()
+    };
+    assignments.unshift(item);
+    await saveAssignments();
+    closeComposer();
+    renderChips();
+    renderFeed();
+  };
+
+  // ---------- CHIPS ----------
+  function renderChips(){
+    const subjects = Array.from(new Set(assignments.map(a=>a.subject)));
+    const chipsEl = $('chips');
+    chipsEl.innerHTML = '';
+    if(subjects.length === 0){ chipsEl.style.display='none'; return; }
+    chipsEl.style.display = 'flex';
+
+    const allChip = document.createElement('div');
+    allChip.className = 'chip' + (activeFilter==='all' ? ' active' : '');
+    allChip.textContent = 'all';
+    allChip.style.background = activeFilter==='all' ? 'var(--accent-fn)' : '';
+    allChip.onclick = () => { activeFilter='all'; renderChips(); renderFeed(); };
+    chipsEl.appendChild(allChip);
+
+    subjects.forEach(s => {
+      const c = document.createElement('div');
+      c.className = 'chip' + (activeFilter===s ? ' active' : '');
+      c.textContent = s.toLowerCase();
+      if(activeFilter===s) c.style.background = colorFor(s);
+      c.onclick = () => { activeFilter = s; renderChips(); renderFeed(); };
+      chipsEl.appendChild(c);
+    });
+  }
+
+  // ---------- FEED ----------
+  function dueBadge(due, isDone){
+    if(!due) return { text: 'no due date', cls: '' };
+    if(isDone) return { text: 'done', cls: 'done' };
+    const now = new Date(); now.setHours(0,0,0,0);
+    const d = new Date(due + 'T00:00:00');
+    const diffDays = Math.round((d - now) / 86400000);
+    if(diffDays < 0) return { text: `overdue ${Math.abs(diffDays)}d`, cls: 'overdue' };
+    if(diffDays === 0) return { text: 'due today', cls: 'soon' };
+    if(diffDays === 1) return { text: 'due tomorrow', cls: 'soon' };
+    if(diffDays <= 3) return { text: `due in ${diffDays}d`, cls: 'soon' };
+    return { text: `due in ${diffDays}d`, cls: '' };
+  }
+
+  function timeAgo(ts){
+    const s = Math.round((Date.now() - ts)/1000);
+    if(s < 60) return 'just now';
+    const m = Math.round(s/60); if(m < 60) return `${m}m ago`;
+    const h = Math.round(m/60); if(h < 24) return `${h}h ago`;
+    const d = Math.round(h/24); return `${d}d ago`;
+  }
+
+  function renderFeed(){
+    const wrap = $('feedWrap');
+    let list = assignments.slice();
+    if(activeFilter !== 'all') list = list.filter(a => a.subject === activeFilter);
+    list.sort((a,b) => b.postedAt - a.postedAt);
+
+    if(list.length === 0){
+      wrap.innerHTML = `
+        <div class="empty">
+          <div class="glyph">[ ]</div>
+          <h4>${assignments.length===0 ? 'Nothing posted yet' : 'Nothing matches this filter'}</h4>
+          <p>${currentUser.role==='teacher' ? 'Click "New assignment" to post the first one.' : 'Check back soon — your instructor hasn\'t posted anything here yet.'}</p>
+        </div>`;
+      return;
+    }
+
+    const feed = document.createElement('div');
+    feed.className = 'feed';
+
+    list.forEach(a => {
+      const isDone = completed.includes(a.id);
+      const badge = dueBadge(a.due, isDone);
+      const color = colorFor(a.subject);
+      const isOwner = currentUser.role === 'teacher' && a.postedByEmail === currentUser.email;
+
+      const card = document.createElement('div');
+      card.className = 'card' + (isDone ? ' done' : '');
+      card.style.borderLeftColor = color;
+
+      card.innerHTML = `
+        <div class="card-top">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="tag-badge" style="background:${color};color:#12151d;">${escapeHtml(a.subject)}</span>
+            <span class="due-badge ${badge.cls}">${badge.text}</span>
+          </div>
+        </div>
+        <h3>${escapeHtml(a.title)}</h3>
+        ${a.description ? `<p>${linkify(escapeHtml(a.description))}</p>` : ''}
+        <div class="card-foot">
+          <span class="meta-line">posted by ${escapeHtml(a.postedBy)} · ${timeAgo(a.postedAt)}</span>
+          <div class="card-actions"></div>
+        </div>
+      `;
+
+      const actions = card.querySelector('.card-actions');
+
+      if(currentUser.role === 'student'){
+        const label = document.createElement('label');
+        label.className = 'done-check';
+        label.innerHTML = `<input type="checkbox" ${isDone ? 'checked' : ''}> mark done`;
+        label.querySelector('input').onchange = async (e) => {
+          if(e.target.checked){ if(!completed.includes(a.id)) completed.push(a.id); }
+          else { completed = completed.filter(id => id !== a.id); }
+          await saveCompleted();
+          renderFeed();
+        };
+        actions.appendChild(label);
+      }
+
+      if(isOwner){
+        const delBtn = document.createElement('button');
+        delBtn.className = 'icon-btn danger';
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = async () => {
+          assignments = assignments.filter(x => x.id !== a.id);
+          await saveAssignments();
+          renderChips();
+          renderFeed();
+        };
+        actions.appendChild(delBtn);
+      }
+
+      feed.appendChild(card);
+    });
+
+    wrap.innerHTML = '';
+    wrap.appendChild(feed);
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function linkify(escapedText){
+    // operates on already-escaped HTML text; safe to inject <a> tags
+    const urlPattern = /((https?:\/\/|www\.)[^\s<]+)/gi;
+    return escapedText.replace(urlPattern, (match) => {
+      let display = match;
+      // trim trailing punctuation that's likely not part of the URL
+      let trail = '';
+      const trailMatch = display.match(/[.,;:!?)\]]+$/);
+      if(trailMatch){ trail = trailMatch[0]; display = display.slice(0, -trail.length); }
+      const href = display.startsWith('www.') ? 'https://' + display : display;
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer">${display}</a>${trail}`;
+    });
+  }
+
+  // ---------- BOOT: check for existing session ----------
+  (async function boot(){
+    try{
+      const res = await window.storage.get('currentUser', false);
+      if(res && res.value){
+        currentUser = JSON.parse(res.value);
+        enterApp();
+      }
+    }catch(e){
+      // no existing session — show login
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>
